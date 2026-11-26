@@ -228,7 +228,7 @@
                 </div>
 
                 <span id="story-badge-period" class="text-[9px] font-black uppercase tracking-wider rounded-full text-black shadow-sm text-center" style="background-color: #10b981; height: 22px; line-height: 22px; padding: 0 10px; display: inline-block;">
-                  Último Mês
+                  <span style="position: relative; top: -1px; display: inline-block;">Último Mês</span>
                 </span>
               </div>
 
@@ -243,12 +243,12 @@
             </div>
 
             <!-- FOOTER DO STORY -->
-            <div class="relative z-10 pt-2 border-t story-border flex items-center justify-between text-[11px]">
-              <div class="flex items-center gap-1.5">
+            <div class="relative z-10 pt-2.5 border-t story-border flex items-center justify-between text-[11px]">
+              <div class="flex items-center gap-1.5" style="position: relative; top: -2px;">
                 <span class="w-2 h-2 rounded-full" id="story-footer-dot" style="background-color: #10b981;"></span>
-                <span class="font-extrabold tracking-tight story-text-main text-xs">Rewindify</span>
+                <span class="font-extrabold tracking-tight story-text-main text-xs" style="position: relative; top: -0.5px;">Rewindify</span>
               </div>
-              <span class="text-[9px] tracking-wider uppercase story-text-muted">spotify.com</span>
+              <span class="text-[9px] tracking-wider uppercase story-text-muted" style="position: relative; top: -2px;">spotify.com</span>
             </div>
 
           </div>
@@ -302,7 +302,7 @@
 
       container.innerHTML = '<div class="py-12 text-center story-text-muted text-xs animate-pulse">Carregando dados...</div>';
       
-      document.getElementById('story-badge-period').innerText = periodNames[currentTimeRange];
+      document.getElementById('story-badge-period').innerHTML = `<span style="position: relative; top: -1px; display: inline-block;">${periodNames[currentTimeRange]}</span>`;
       
       const customInput = document.getElementById('input-title')?.value.trim();
       document.getElementById('story-title').innerText = customInput || defaultTitles[currentType];
@@ -384,16 +384,16 @@
                   <div style="position: relative; width: 56px; height: 56px;">
                     <img src="${topArtist.image || 'https://via.placeholder.com/100'}" crossOrigin="anonymous" 
                          style="width: 56px; height: 56px; border-radius: 9999px; object-fit: cover; border: 2px solid rgba(255,255,255,0.2);" class="shadow-md">
-                    <div style="position: absolute; bottom: -2px; right: -2px; width: 20px; height: 20px; border-radius: 9999px; background-color: #10b981; color: #000; font-weight: 900; font-size: 9px; line-height: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);">
-                      #1
+                    <div style="position: absolute; bottom: 0px; right: 0px; width: 20px; height: 20px; border-radius: 9999px; background-color: #10b981; color: #000; font-weight: 900; font-size: 9px; line-height: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);">
+                      <span style="position: relative; top: -1px; display: inline-block;">#1</span>
                     </div>
                   </div>
                 </div>
                 <div style="display: table-cell; vertical-align: middle; padding-left: 12px;">
                   <span class="story-text-muted" style="font-size: 8px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; display: block;">ARTISTA MAIS TOCADO</span>
-                  <p class="story-text-main" style="font-size: 16px; font-weight: 900; line-height: 1.2; margin: 3px 0 0 0;">${topArtist.name}</p>
-                  <div style="display: inline-block; margin-top: 5px; padding: 2px 10px; border-radius: 9999px; font-size: 9px; font-weight: bold; line-height: 1.4;" class="story-pill-bg story-text-main">
-                    Gênero: ${topGenre}
+                  <p class="story-text-main" style="font-size: 16px; font-weight: 900; line-height: 1.2; margin: 2px 0 0 0;">${topArtist.name}</p>
+                  <div style="display: inline-block; margin-top: 3px; padding: 1.5px 9px; border-radius: 9999px; font-size: 9px; font-weight: bold; line-height: 18px; height: 18px; vertical-align: middle;" class="story-pill-bg story-text-main">
+                    <span style="position: relative; top: -1px; display: inline-block;">Gênero: ${topGenre}</span>
                   </div>
                 </div>
               </div>

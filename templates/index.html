@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <!-- html2canvas -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- html-to-image (substitui html2canvas para renderização nativa e pixel-perfect) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
   <style>
     .font-sans-modern { font-family: 'Plus Jakarta Sans', sans-serif; }
     .font-display-bold { font-family: 'Oswald', sans-serif; }
@@ -227,13 +227,13 @@
                   </div>
                 </div>
 
-                <span id="story-badge-period" class="text-[9px] font-black uppercase tracking-wider rounded-full text-black shadow-sm text-center" style="background-color: #10b981; height: 22px; line-height: 22px; padding: 0 10px; display: inline-block;">
-                  <span style="position: relative; top: -1px; display: inline-block;">Último Mês</span>
+                <span id="story-badge-period" class="text-[8px] font-black uppercase tracking-wider rounded-full text-black shadow-sm inline-flex items-center justify-center px-3 h-6 whitespace-nowrap" style="background-color: #10b981;">
+                  Último Mês
                 </span>
               </div>
 
               <h2 id="story-title" class="text-2xl font-black tracking-tight leading-tight story-text-main mt-1">
-                Resumo
+                Minha Trilha Sonora
               </h2>
             </div>
 
@@ -278,7 +278,7 @@
     };
 
     const defaultTitles = {
-      'summary': 'Resumo',
+      'summary': 'Minha Trilha Sonora',
       'tracks': 'Músicas Mais Ouvidas',
       'artists': 'Artistas Mais Ouvidos',
       'albums': 'Álbuns Mais Ouvidos'
@@ -302,7 +302,7 @@
 
       container.innerHTML = '<div class="py-12 text-center story-text-muted text-xs animate-pulse">Carregando dados...</div>';
       
-      document.getElementById('story-badge-period').innerHTML = `<span style="position: relative; top: -1px; display: inline-block;">${periodNames[currentTimeRange]}</span>`;
+      document.getElementById('story-badge-period').innerText = periodNames[currentTimeRange];
       
       const customInput = document.getElementById('input-title')?.value.trim();
       document.getElementById('story-title').innerText = customInput || defaultTitles[currentType];
@@ -384,8 +384,8 @@
                   <div style="position: relative; width: 56px; height: 56px;">
                     <img src="${topArtist.image || 'https://via.placeholder.com/100'}" crossOrigin="anonymous" 
                          style="width: 56px; height: 56px; border-radius: 9999px; object-fit: cover; border: 2px solid rgba(255,255,255,0.2);" class="shadow-md">
-                    <div style="position: absolute; bottom: 0px; right: 0px; width: 20px; height: 20px; border-radius: 9999px; background-color: #10b981; color: #000; font-weight: 900; font-size: 9px; line-height: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);">
-                      <span style="position: relative; top: -1px; display: inline-block;">#1</span>
+                    <div style="position: absolute; bottom: -1px; right: -1px; width: 19px; height: 19px; border-radius: 9999px; background-color: #10b981; color: #000; font-weight: 900; font-size: 8.5px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);">
+                      #1
                     </div>
                   </div>
                 </div>
@@ -560,13 +560,9 @@
     async function captureStoryCanvas() {
       await document.fonts.ready;
       const card = document.getElementById('story-capture');
-      return await html2canvas(card, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: null,
-        logging: false,
-        scrollY: 0,
-        scrollX: 0
+      return await htmlToImage.toCanvas(card, {
+        pixelRatio: 3,
+        cacheBust: true,
       });
     }
 
@@ -576,13 +572,20 @@
       btn.innerText = 'Gerando...';
 
       try {
-        const canvas = await captureStoryCanvas();
+        await document.fonts.ready;
+        const card = document.getElementById('story-capture');
+
+        const dataUrl = await htmlToImage.toPng(card, {
+          pixelRatio: 3,
+          cacheBust: true,
+        });
+
         const link = document.createElement('a');
         link.download = `rewindify-story-${currentType}.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.href = dataUrl;
         link.click();
       } catch (err) {
-        console.error(err);
+        console.error('Erro ao gerar imagem:', err);
         alert('Erro ao gerar imagem.');
       } finally {
         btn.innerHTML = originalHTML;
@@ -595,35 +598,40 @@
       btn.innerText = 'Preparando...';
 
       try {
-        const canvas = await captureStoryCanvas();
+        await document.fonts.ready;
+        const card = document.getElementById('story-capture');
 
-        canvas.toBlob(async (blob) => {
-          if (!blob) {
-            alert('Erro ao gerar imagem.');
-            btn.innerHTML = originalHTML;
-            return;
-          }
+        const blob = await htmlToImage.toBlob(card, {
+          pixelRatio: 3,
+          cacheBust: true,
+        });
 
-          const file = new File([blob], `rewindify-story-${currentType}.png`, { type: 'image/png' });
-
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            try {
-              await navigator.share({
-                title: 'Meu Story no Rewindify',
-                text: 'Confira meu Resumo do Spotify no Rewindify!',
-                files: [file]
-              });
-            } catch (err) {
-              if (err.name !== 'AbortError') console.error(err);
-            }
-          } else {
-            alert('Seu navegador não suporta a gaveta de compartilhar imagens. Baixando o arquivo para você!');
-            downloadStory();
-          }
+        if (!blob) {
+          alert('Erro ao gerar imagem.');
           btn.innerHTML = originalHTML;
-        }, 'image/png');
+          return;
+        }
+
+        const file = new File([blob], `rewindify-story-${currentType}.png`, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: 'Meu Story no Rewindify',
+              text: 'Confira minha Trilha Sonora do Spotify no Rewindify!',
+              files: [file]
+            });
+          } catch (err) {
+            if (err.name !== 'AbortError') console.error(err);
+          }
+        } else {
+          alert('Seu navegador não suporta a gaveta de compartilhar imagens. Baixando o arquivo para você!');
+          downloadStory();
+        }
       } catch (err) {
+        console.error('Erro ao compartilhar:', err);
         alert('Não foi possível gerar a imagem.');
+      } finally {
         btn.innerHTML = originalHTML;
       }
     }

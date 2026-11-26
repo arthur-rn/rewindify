@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rewindify - Story Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <!-- html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    .font-sans-modern { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-display-bold { font-family: 'Oswald', sans-serif; }
+    .font-mono-retro { font-family: 'Space Mono', monospace; }
+    .font-serif-chic { font-family: 'Playfair Display', serif; }
+
+    /* Cores Dinâmicas */
+    .theme-dark .story-text-main { color: #ffffff !important; }
+    .theme-dark .story-text-muted { color: rgba(255, 255, 255, 0.60) !important; }
+    .theme-dark .story-border { border-color: rgba(255, 255, 255, 0.12) !important; }
+    .theme-dark .story-pill-bg { background-color: rgba(255, 255, 255, 0.08); }
+
+    .theme-light .story-text-main { color: #18181b !important; }
+    .theme-light .story-text-muted { color: rgba(24, 24, 27, 0.65) !important; }
+    .theme-light .story-border { border-color: rgba(24, 24, 27, 0.15) !important; }
+    .theme-light .story-pill-bg { background-color: rgba(24, 24, 27, 0.07); }
+  </style>
+</head>
+<body class="bg-zinc-950 text-white min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-black font-sans-modern">
+
+  <!-- HEADER -->
+  <header class="border-b border-zinc-800/80 bg-zinc-900/40 backdrop-blur-md sticky top-0 z-50 px-6 py-3.5">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-4 h-4 text-black" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm4.586 14.424a.625.625 0 0 1-.86.208c-2.355-1.439-5.32-1.764-8.814-.964a.624.624 0 1 1-.277-1.218c3.824-.874 7.106-.5 9.743 1.114a.624.624 0 0 1 .208.86zm1.226-2.727a.78.78 0 0 1-1.074.257c-2.695-1.657-6.805-2.136-9.992-1.168a.78.78 0 1 1-.453-1.494c3.64-1.106 8.18-.574 11.262 1.331a.78.78 0 0 1 .257 1.074zm.106-2.836C14.693 8.92 9.387 8.74 6.305 9.676a.936.936 0 1 1-.546-1.79c3.543-1.076 9.426-.864 13.275 1.421a.936.936 0 0 1-1.116 1.554z"/>
+          </svg>
+        </div>
+        <span class="text-lg font-black tracking-tight bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">Rewindify</span>
+      </div>
+
+      {% if user %}
+      <div class="flex items-center gap-3">
+        {% if user.images and user.images[0] %}
+          <img src="{{ user.images[0].url }}" alt="Avatar" class="w-7 h-7 rounded-full border border-emerald-500/40 object-cover">
+        {% endif %}
+        <span class="text-xs font-semibold text-zinc-300 hidden sm:inline">{{ user.display_name }}</span>
+        <a href="/logout" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white px-3 py-1.5 rounded-full transition">Sair</a>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full flex-1">
+    {% if not user %}
+      <div class="max-w-xl mx-auto text-center py-20">
+        <div class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-6">
+          Stories personalizados do seu Spotify
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white mb-6">
+          Seus gostos musicais em formato Story.
+        </h1>
+        <p class="text-sm sm:text-base text-zinc-400 mb-8 leading-relaxed">
+          Gere cartões verticais em alta definição prontos para compartilhar no Instagram e WhatsApp.
+        </p>
+        <a href="/login" class="inline-flex items-center gap-3 bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-8 py-3.5 rounded-full text-sm transition-all transform hover:scale-105 shadow-xl shadow-emerald-500/20">
+          Conectar com Spotify
+        </a>
+      </div>
+    {% else %}
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- PAINEL DE CONTROLE (ESQUERDA) -->
+        <div class="lg:col-span-5 space-y-5 bg-zinc-900/60 border border-zinc-800 p-5 rounded-2xl">
+          
+          <!-- CATEGORIA -->
+          <div>
+            <label class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block mb-2">Categoria</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="setFilter('type', 'summary')" id="btn-type-summary" class="filter-btn-type py-2 px-1.5 rounded-xl text-xs font-bold border transition bg-emerald-500/20 text-emerald-400 border-emerald-500/40">Resumo</button>
+              <button onclick="setFilter('type', 'tracks')" id="btn-type-tracks" class="filter-btn-type py-2 px-1.5 rounded-xl text-xs font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white">Músicas</button>
+              <button onclick="setFilter('type', 'artists')" id="btn-type-artists" class="filter-btn-type py-2 px-1.5 rounded-xl text-xs font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white">Artistas</button>
+              <button onclick="setFilter('type', 'albums')" id="btn-type-albums" class="filter-btn-type py-2 px-1.5 rounded-xl text-xs font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white">Álbuns</button>
+            </div>
+          </div>
+
+          <!-- PERÍODO -->
+          <div>
+            <label class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block mb-2">Período</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="setFilter('time_range', 'short_term')" id="btn-time-short_term" class="filter-btn-time py-2 px-2 rounded-xl text-xs font-bold border transition bg-emerald-500/20 text-emerald-400 border-emerald-500/40">1 Mês</button>
+              <button onclick="setFilter('time_range', 'medium_term')" id="btn-time-medium_term" class="filter-btn-time py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white">6 Meses</button>
+              <button onclick="setFilter('time_range', 'long_term')" id="btn-time-long_term" class="filter-btn-time py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white">Histórico</button>
+            </div>
+          </div>
+
+          <!-- TEMAS -->
+          <div>
+            <label class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block mb-2">Tema Rápido</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="applyPreset('dark')" class="theme-preset-btn py-2 px-2 rounded-xl text-xs font-bold border border-emerald-500/40 bg-zinc-950 text-white flex items-center justify-center gap-1.5 transition">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Dark
+              </button>
+              <button onclick="applyPreset('midnight')" class="theme-preset-btn py-2 px-2 rounded-xl text-xs font-bold border border-zinc-700 bg-purple-950/80 text-white flex items-center justify-center gap-1.5 transition hover:border-zinc-500">
+                <span class="w-2 h-2 rounded-full bg-fuchsia-500"></span> Violet
+              </button>
+              <button onclick="applyPreset('sunset')" class="theme-preset-btn py-2 px-2 rounded-xl text-xs font-bold border border-zinc-700 bg-rose-950/80 text-white flex items-center justify-center gap-1.5 transition hover:border-zinc-500">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span> Sunset
+              </button>
+            </div>
+          </div>
+
+          <!-- AÇÕES -->
+          <div class="pt-3 border-t border-zinc-800 grid grid-cols-2 gap-3">
+            <button onclick="downloadStory()" id="btn-download" class="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-3 rounded-xl text-xs sm:text-sm border border-zinc-700 transition transform active:scale-95">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span>Baixar (PNG)</span>
+            </button>
+
+            <button onclick="shareStory()" id="btn-share" class="flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-3 px-3 rounded-xl text-xs sm:text-sm transition transform active:scale-95 shadow-lg shadow-emerald-500/20">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+              </svg>
+              <span>Compartilhar</span>
+            </button>
+          </div>
+
+          <!-- DRAWER OPÇÕES AVANÇADAS -->
+          <div class="pt-2">
+            <button onclick="toggleAdvanced()" class="w-full flex items-center justify-between text-xs font-bold text-zinc-400 hover:text-white bg-zinc-800/40 hover:bg-zinc-800 p-3 rounded-xl border border-zinc-800 transition">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                </svg>
+                <span>Mais Opções de Customização</span>
+              </span>
+              <svg id="chevron-advanced" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+
+            <div id="advanced-drawer" class="hidden space-y-4 pt-4 mt-2 border-t border-zinc-800/60">
+              <div>
+                <label class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">Título Personalizado</label>
+                <input type="text" id="input-title" placeholder="Ex: Minha Trilha Sonora..." oninput="updateTitle()" 
+                       class="w-full bg-zinc-800/80 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition">
+              </div>
+
+              <div>
+                <label class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">Outros Temas</label>
+                <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+                  <button onclick="applyPreset('cyberpunk')" class="py-1.5 px-2 rounded-lg text-[10px] font-bold border border-zinc-700 bg-cyan-950 text-white">Cyber</button>
+                  <button onclick="applyPreset('forest')" class="py-1.5 px-2 rounded-lg text-[10px] font-bold border border-zinc-700 bg-emerald-950 text-white">Forest</button>
+                  <button onclick="applyPreset('retro')" class="py-1.5 px-2 rounded-lg text-[10px] font-bold border border-zinc-700 bg-[#f4efe6] text-black">Recibo</button>
+                </div>
+
+                <div class="flex items-center justify-between bg-zinc-800/50 p-2 rounded-lg border border-zinc-700/60 text-xs">
+                  <div class="flex items-center gap-2">
+                    <span class="text-zinc-300 text-[11px]">Fundo:</span>
+                    <input type="color" id="picker-bg" value="#09090b" oninput="updateCustomColors()" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-zinc-300 text-[11px]">Destaque:</span>
+                    <input type="color" id="picker-accent" value="#10b981" oninput="updateCustomColors()" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">Estilo da Fonte</label>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button onclick="setFont('sans')" id="btn-font-sans" class="font-btn py-1.5 px-1 rounded-lg text-[10px] font-bold border transition bg-emerald-500/20 text-emerald-400 border-emerald-500/40">Moderna</button>
+                  <button onclick="setFont('display')" id="btn-font-display" class="font-btn py-1.5 px-1 rounded-lg text-[10px] font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white">Pôster</button>
+                  <button onclick="setFont('mono')" id="btn-font-mono" class="font-btn py-1.5 px-1 rounded-lg text-[10px] font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white">Retrô</button>
+                  <button onclick="setFont('serif')" id="btn-font-serif" class="font-btn py-1.5 px-1 rounded-lg text-[10px] font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white">Editorial</button>
+                </div>
+              </div>
+
+              <div class="space-y-2 text-xs pt-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-zinc-300 text-[11px]">Foto de perfil no topo</span>
+                  <input type="checkbox" id="toggle-profile" checked onchange="updateToggles()" class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-zinc-300 text-[11px]">Numeração (#1 ao #5)</span>
+                  <input type="checkbox" id="toggle-ranks" checked onchange="updateToggles()" class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer">
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- PRÉ-VISUALIZAÇÃO DO STORY 9:16 (DIREITA) -->
+        <div class="lg:col-span-7 flex flex-col items-center justify-center">
+          
+          <div id="story-capture" 
+               class="theme-dark w-[340px] h-[600px] rounded-[32px] p-6 flex flex-col justify-between shadow-2xl relative overflow-hidden transition-all duration-300 font-sans-modern"
+               style="background-color: #09090b;">
+            
+            <!-- BRILHO SUTIL DE FUNDO -->
+            <div id="story-glow" class="absolute -top-24 -right-24 w-60 h-60 rounded-full blur-3xl opacity-20 pointer-events-none" style="background-color: #10b981;"></div>
+
+            <!-- HEADER DO STORY -->
+            <div class="relative z-10">
+              <div class="flex items-center justify-between mb-2">
+                <div id="story-profile-wrapper" class="flex items-center gap-2">
+                  {% if user and user.images and user.images[0] %}
+                    <img src="{{ user.images[0].url }}" crossOrigin="anonymous" class="w-7 h-7 rounded-full border story-border object-cover shadow">
+                  {% else %}
+                    <div class="w-7 h-7 rounded-full story-pill-bg flex items-center justify-center text-xs font-bold story-text-main">
+                      {{ user.display_name[0] if user else 'U' }}
+                    </div>
+                  {% endif %}
+                  <div class="flex flex-col justify-center">
+                    <p class="text-[11px] font-bold leading-none story-text-main">{{ user.display_name if user else 'Usuário' }}</p>
+                    <p class="text-[9px] story-text-muted mt-0.5">Spotify</p>
+                  </div>
+                </div>
+
+                <span id="story-badge-period" class="text-[9px] font-black uppercase tracking-wider rounded-full text-black shadow-sm text-center" style="background-color: #10b981; height: 22px; line-height: 22px; padding: 0 10px; display: inline-block;">
+                  Último Mês
+                </span>
+              </div>
+
+              <h2 id="story-title" class="text-2xl font-black tracking-tight leading-tight story-text-main mt-1">
+                Resumo
+              </h2>
+            </div>
+
+            <!-- CORPO DO STORY: FLUXO CONTÍNUO E INTEGRADO -->
+            <div id="story-items" class="relative z-10 flex-1 flex flex-col justify-center py-1">
+              <div class="py-12 text-center story-text-muted text-xs animate-pulse">Carregando dados...</div>
+            </div>
+
+            <!-- FOOTER DO STORY -->
+            <div class="relative z-10 pt-2 border-t story-border flex items-center justify-between text-[11px]">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full" id="story-footer-dot" style="background-color: #10b981;"></span>
+                <span class="font-extrabold tracking-tight story-text-main text-xs">Rewindify</span>
+              </div>
+              <span class="text-[9px] tracking-wider uppercase story-text-muted">spotify.com</span>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    {% endif %}
+  </main>
+
+  <footer class="border-t border-zinc-900 py-3 text-center text-[11px] text-zinc-600">
+    Rewindify • Construído com Python & Spotify API
+  </footer>
+
+  <!-- SCRIPT -->
+  <script>
+    let currentType = 'summary';
+    let currentTimeRange = 'short_term';
+    let currentFont = 'sans';
+    let currentPreset = 'dark';
+    let currentData = null;
+
+    const periodNames = {
+      'short_term': 'Último Mês',
+      'medium_term': 'Últimos 6 Meses',
+      'long_term': 'Histórico Completo'
+    };
+
+    const defaultTitles = {
+      'summary': 'Resumo',
+      'tracks': 'Músicas Mais Ouvidas',
+      'artists': 'Artistas Mais Ouvidos',
+      'albums': 'Álbuns Mais Ouvidos'
+    };
+
+    function truncate(str, max = 17) {
+      if (!str) return '';
+      return str.length > max ? str.slice(0, max - 1) + '…' : str;
+    }
+
+    function toggleAdvanced() {
+      const drawer = document.getElementById('advanced-drawer');
+      const chevron = document.getElementById('chevron-advanced');
+      drawer.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+
+    async function loadData() {
+      const container = document.getElementById('story-items');
+      if (!container) return;
+
+      container.innerHTML = '<div class="py-12 text-center story-text-muted text-xs animate-pulse">Carregando dados...</div>';
+      
+      document.getElementById('story-badge-period').innerText = periodNames[currentTimeRange];
+      
+      const customInput = document.getElementById('input-title')?.value.trim();
+      document.getElementById('story-title').innerText = customInput || defaultTitles[currentType];
+
+      try {
+        const response = await fetch(`/api/top?type=${currentType}&time_range=${currentTimeRange}&limit=5`);
+        currentData = await response.json();
+
+        if (currentType === 'summary') {
+          renderSummaryLayout(currentData);
+        } else {
+          renderSingleListLayout(currentData.items || []);
+        }
+      } catch (err) {
+        container.innerHTML = '<div class="py-12 text-center text-red-400 text-xs">Erro ao carregar dados.</div>';
+      }
+    }
+
+    // Renderiza o Resumo com proporções precisas e espaçamento conectado
+    function renderSummaryLayout(data) {
+      const container = document.getElementById('story-items');
+      if (!container) return;
+
+      const showRanks = document.getElementById('toggle-ranks').checked;
+      const tracks = data.tracks || [];
+      const artists = data.artists || [];
+      const topArtist = data.top_artist;
+      const topGenre = data.top_genre || 'Pop';
+
+      // Cada linha: tabela com vertical-align middle à prova de falhas no html2canvas
+      const renderCleanTrack = (item) => `
+        <div style="display: table; width: 100%; border-collapse: collapse; margin-bottom: 6px;">
+          <div style="display: table-row;">
+            ${showRanks ? `
+              <div style="display: table-cell; vertical-align: middle; width: 14px; text-align: center;">
+                <span class="font-bold text-[10px] story-text-main opacity-50" style="display: block; line-height: 1;">${item.rank}</span>
+              </div>
+            ` : ''}
+            <div style="display: table-cell; vertical-align: middle; width: 34px; padding-left: ${showRanks ? '5px' : '0'};">
+              <img src="${item.image || 'https://via.placeholder.com/60'}" crossOrigin="anonymous" 
+                   style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; display: block;" class="shadow-sm">
+            </div>
+            <div style="display: table-cell; vertical-align: middle; padding-left: 7px; overflow: visible;">
+              <p class="font-bold story-text-main" style="font-size: 10px; line-height: 1.25; margin: 0; overflow: visible;">${truncate(item.name, 16)}</p>
+              <p class="story-text-muted" style="font-size: 8.5px; line-height: 1.25; margin: 1px 0 0 0; opacity: 0.75; overflow: visible;">${truncate(item.subtitle, 16)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const renderCleanArtist = (item) => `
+        <div style="display: table; width: 100%; border-collapse: collapse; margin-bottom: 6px;">
+          <div style="display: table-row;">
+            ${showRanks ? `
+              <div style="display: table-cell; vertical-align: middle; width: 14px; text-align: center;">
+                <span class="font-bold text-[10px] story-text-main opacity-50" style="display: block; line-height: 1;">${item.rank}</span>
+              </div>
+            ` : ''}
+            <div style="display: table-cell; vertical-align: middle; width: 34px; padding-left: ${showRanks ? '5px' : '0'};">
+              <img src="${item.image || 'https://via.placeholder.com/60'}" crossOrigin="anonymous" 
+                   style="width: 32px; height: 32px; border-radius: 9999px; object-fit: cover; display: block;" class="shadow-sm">
+            </div>
+            <div style="display: table-cell; vertical-align: middle; padding-left: 7px; overflow: visible;">
+              <p class="font-bold story-text-main" style="font-size: 10px; line-height: 1.25; margin: 0; overflow: visible;">${truncate(item.name, 16)}</p>
+              <p class="story-text-muted" style="font-size: 8.5px; line-height: 1.25; margin: 1px 0 0 0; opacity: 0.75; overflow: visible;">${truncate(item.subtitle, 16)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = `
+        <div class="flex flex-col justify-center w-full gap-4">
+          
+          <!-- BLOCO HERO: ARTISTA #1 (TABLE CELL VERTICAL ALIGN MIDDLE) -->
+          ${topArtist ? `
+            <div style="display: table; width: 100%; padding-bottom: 12px; border-bottom: 1px solid;" class="story-border">
+              <div style="display: table-row;">
+                <div style="display: table-cell; vertical-align: middle; width: 62px;">
+                  <div style="position: relative; width: 56px; height: 56px;">
+                    <img src="${topArtist.image || 'https://via.placeholder.com/100'}" crossOrigin="anonymous" 
+                         style="width: 56px; height: 56px; border-radius: 9999px; object-fit: cover; border: 2px solid rgba(255,255,255,0.2);" class="shadow-md">
+                    <div style="position: absolute; bottom: -2px; right: -2px; width: 20px; height: 20px; border-radius: 9999px; background-color: #10b981; color: #000; font-weight: 900; font-size: 9px; line-height: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);">
+                      #1
+                    </div>
+                  </div>
+                </div>
+                <div style="display: table-cell; vertical-align: middle; padding-left: 12px;">
+                  <span class="story-text-muted" style="font-size: 8px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; display: block;">ARTISTA MAIS TOCADO</span>
+                  <p class="story-text-main" style="font-size: 16px; font-weight: 900; line-height: 1.2; margin: 3px 0 0 0;">${topArtist.name}</p>
+                  <div style="display: inline-block; margin-top: 5px; padding: 2px 10px; border-radius: 9999px; font-size: 9px; font-weight: bold; line-height: 1.4;" class="story-pill-bg story-text-main">
+                    Gênero: ${topGenre}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- GRID 2 COLUNAS: MÚSICAS E ARTISTAS -->
+          <div class="grid grid-cols-2 gap-3">
+            
+            <!-- Coluna Músicas -->
+            <div>
+              <p class="text-[9px] font-black uppercase tracking-wider story-text-muted mb-2 pb-1 border-b story-border">
+                Top Músicas
+              </p>
+              <div>
+                ${tracks.map(renderCleanTrack).join('')}
+              </div>
+            </div>
+
+            <!-- Coluna Artistas -->
+            <div>
+              <p class="text-[9px] font-black uppercase tracking-wider story-text-muted mb-2 pb-1 border-b story-border">
+                Top Artistas
+              </p>
+              <div>
+                ${artists.map(renderCleanArtist).join('')}
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      `;
+    }
+
+    function renderSingleListLayout(items) {
+      const container = document.getElementById('story-items');
+      if (!container) return;
+
+      const showRanks = document.getElementById('toggle-ranks').checked;
+
+      if (!items.length) {
+        container.innerHTML = '<div class="py-12 text-center story-text-muted text-xs">Nenhum dado encontrado para este período.</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-3 my-auto w-full">
+          ${items.map(item => `
+            <div style="display: table; width: 100%; border-collapse: collapse; padding-bottom: 6px; border-bottom: 1px solid;" class="story-border">
+              <div style="display: table-row;">
+                ${showRanks ? `
+                  <div style="display: table-cell; vertical-align: middle; width: 20px; text-align: center;">
+                    <span class="font-black text-xs story-text-main opacity-70" style="display: block; line-height: 1;">${item.rank}</span>
+                  </div>
+                ` : ''}
+                <div style="display: table-cell; vertical-align: middle; width: 44px; padding-left: ${showRanks ? '6px' : '0'};">
+                  <img src="${item.image || 'https://via.placeholder.com/80'}" crossOrigin="anonymous" 
+                       style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover; display: block;" class="shadow">
+                </div>
+                <div style="display: table-cell; vertical-align: middle; padding-left: 10px; overflow: visible;">
+                  <span class="text-xs font-bold story-text-main" style="line-height: 1.25; display: block; overflow: visible;">${truncate(item.name, 24)}</span>
+                  <span class="text-[10px] story-text-muted" style="line-height: 1.25; margin-top: 2px; opacity: 0.8; display: block; overflow: visible;">${truncate(item.subtitle, 24)}</span>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function setFilter(filterType, value) {
+      if (filterType === 'type') {
+        currentType = value;
+        document.querySelectorAll('.filter-btn-type').forEach(btn => {
+          btn.className = 'filter-btn-type py-2 px-1.5 rounded-xl text-xs font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white';
+        });
+        document.getElementById(`btn-type-${value}`).className = 'filter-btn-type py-2 px-1.5 rounded-xl text-xs font-bold border transition bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
+      } else {
+        currentTimeRange = value;
+        document.querySelectorAll('.filter-btn-time').forEach(btn => {
+          btn.className = 'filter-btn-time py-2 px-2 rounded-xl text-xs font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white';
+        });
+        document.getElementById(`btn-time-${value}`).className = 'filter-btn-time py-2 px-2 rounded-xl text-xs font-bold border transition bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
+      }
+      loadData();
+    }
+
+    const presets = {
+      dark: { bg: '#09090b', accent: '#10b981', glow: '#10b981', mode: 'theme-dark' },
+      midnight: { bg: '#2e1065', accent: '#d946ef', glow: '#a855f7', mode: 'theme-dark' },
+      sunset: { bg: '#4c0519', accent: '#fbbf24', glow: '#f43f5e', mode: 'theme-dark' },
+      cyberpunk: { bg: '#082f49', accent: '#22d3ee', glow: '#06b6d4', mode: 'theme-dark' },
+      forest: { bg: '#064e3b', accent: '#34d399', glow: '#10b981', mode: 'theme-dark' },
+      retro: { bg: '#f4efe6', accent: '#18181b', glow: '#e5dec9', mode: 'theme-light' }
+    };
+
+    function applyPreset(theme) {
+      currentPreset = theme;
+      const p = presets[theme];
+      const story = document.getElementById('story-capture');
+      const badge = document.getElementById('story-badge-period');
+      const glow = document.getElementById('story-glow');
+      const dot = document.getElementById('story-footer-dot');
+
+      story.className = story.className.replace(/theme-dark|theme-light/g, '').trim();
+      story.classList.add(p.mode);
+
+      story.style.backgroundColor = p.bg;
+      badge.style.backgroundColor = p.accent;
+      badge.style.color = (theme === 'retro' || theme === 'dark') ? (theme === 'retro' ? '#ffffff' : '#000000') : '#ffffff';
+      glow.style.backgroundColor = p.glow;
+      dot.style.backgroundColor = p.accent;
+
+      document.getElementById('picker-bg').value = p.bg.startsWith('#') ? p.bg : '#09090b';
+      document.getElementById('picker-accent').value = p.accent.startsWith('#') ? p.accent : '#10b981';
+
+      if (currentData) {
+        if (currentType === 'summary') renderSummaryLayout(currentData);
+        else renderSingleListLayout(currentData.items || []);
+      }
+    }
+
+    function updateCustomColors() {
+      const bg = document.getElementById('picker-bg').value;
+      const accent = document.getElementById('picker-accent').value;
+
+      document.getElementById('story-capture').style.backgroundColor = bg;
+      document.getElementById('story-badge-period').style.backgroundColor = accent;
+      document.getElementById('story-glow').style.backgroundColor = accent;
+      document.getElementById('story-footer-dot').style.backgroundColor = accent;
+    }
+
+    function setFont(font) {
+      currentFont = font;
+      const story = document.getElementById('story-capture');
+      story.classList.remove('font-sans-modern', 'font-display-bold', 'font-mono-retro', 'font-serif-chic');
+
+      document.querySelectorAll('.font-btn').forEach(btn => {
+        btn.className = 'font-btn py-1.5 px-1 rounded-lg text-[10px] font-bold border transition bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white';
+      });
+      document.getElementById(`btn-font-${font}`).className = 'font-btn py-1.5 px-1 rounded-lg text-[10px] font-bold border transition bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
+
+      if (font === 'sans') story.classList.add('font-sans-modern');
+      if (font === 'display') story.classList.add('font-display-bold');
+      if (font === 'mono') story.classList.add('font-mono-retro');
+      if (font === 'serif') story.classList.add('font-serif-chic');
+    }
+
+    function updateTitle() {
+      const input = document.getElementById('input-title').value.trim();
+      document.getElementById('story-title').innerText = input || defaultTitles[currentType];
+    }
+
+    function updateToggles() {
+      const showProfile = document.getElementById('toggle-profile').checked;
+      document.getElementById('story-profile-wrapper').style.display = showProfile ? 'flex' : 'none';
+      if (currentData) {
+        if (currentType === 'summary') renderSummaryLayout(currentData);
+        else renderSingleListLayout(currentData.items || []);
+      }
+    }
+
+    async function captureStoryCanvas() {
+      await document.fonts.ready;
+      const card = document.getElementById('story-capture');
+      return await html2canvas(card, {
+        scale: 3,
+        useCORS: true,
+        backgroundColor: null,
+        logging: false,
+        scrollY: 0,
+        scrollX: 0
+      });
+    }
+
+    async function downloadStory() {
+      const btn = document.getElementById('btn-download');
+      const originalHTML = btn.innerHTML;
+      btn.innerText = 'Gerando...';
+
+      try {
+        const canvas = await captureStoryCanvas();
+        const link = document.createElement('a');
+        link.download = `rewindify-story-${currentType}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (err) {
+        console.error(err);
+        alert('Erro ao gerar imagem.');
+      } finally {
+        btn.innerHTML = originalHTML;
+      }
+    }
+
+    async function shareStory() {
+      const btn = document.getElementById('btn-share');
+      const originalHTML = btn.innerHTML;
+      btn.innerText = 'Preparando...';
+
+      try {
+        const canvas = await captureStoryCanvas();
+
+        canvas.toBlob(async (blob) => {
+          if (!blob) {
+            alert('Erro ao gerar imagem.');
+            btn.innerHTML = originalHTML;
+            return;
+          }
+
+          const file = new File([blob], `rewindify-story-${currentType}.png`, { type: 'image/png' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                title: 'Meu Story no Rewindify',
+                text: 'Confira meu Resumo do Spotify no Rewindify!',
+                files: [file]
+              });
+            } catch (err) {
+              if (err.name !== 'AbortError') console.error(err);
+            }
+          } else {
+            alert('Seu navegador não suporta a gaveta de compartilhar imagens. Baixando o arquivo para você!');
+            downloadStory();
+          }
+          btn.innerHTML = originalHTML;
+        }, 'image/png');
+      } catch (err) {
+        alert('Não foi possível gerar a imagem.');
+        btn.innerHTML = originalHTML;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      {% if user %}
+        loadData();
+      {% endif %}
+    });
+  </script>
+</body>
+</html>
